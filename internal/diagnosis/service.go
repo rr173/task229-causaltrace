@@ -91,6 +91,7 @@ func (svc *Service) Analyze(batchID string) (*model.DiagnosisResult, error) {
 // findCycles 在邻接表上用 DFS 找出所有简单环（重试环）。
 func findCycles(adj map[string][]string) [][]string {
 	var cycles [][]string
+	seen := map[string]bool{}
 	visited := map[string]bool{}
 	var path []string
 
@@ -102,8 +103,10 @@ func findCycles(adj map[string][]string) [][]string {
 			if idx := indexOf(path, v); idx >= 0 {
 				// 找到环：从首次出现到末尾，再补上回边 v，保证闭合。
 				cycle := append(append([]string{}, path[idx:]...), v)
-				if len(cycle) >= 2 {
-					cycles = append(cycles, cycle)
+				key, normalized := normalizeCycle(cycle)
+				if len(cycle) >= 2 && !seen[key] {
+					seen[key] = true
+					cycles = append(cycles, normalized)
 				}
 			} else if !visited[v] {
 				dfs(v)
@@ -118,6 +121,22 @@ func findCycles(adj map[string][]string) [][]string {
 		}
 	}
 	return cycles
+}
+
+func normalizeCycle(cycle []string) (string, []string) {
+	if len(cycle) <= 1 {
+		return fmt.Sprint(cycle), cycle
+	}
+	core := append([]string{}, cycle[:len(cycle)-1]...)
+	best := append([]string{}, core...)
+	for i := 1; i < len(core); i++ {
+		rotated := append(append([]string{}, core[i:]...), core[:i]...)
+		if fmt.Sprint(rotated) < fmt.Sprint(best) {
+			best = rotated
+		}
+	}
+	normalized := append(best, best[0])
+	return fmt.Sprint(best), normalized
 }
 
 func indexOf(list []string, s string) int {

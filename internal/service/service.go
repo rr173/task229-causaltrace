@@ -219,21 +219,18 @@ func (svc *Service) SelfCheck() *SelfCheckReport {
 		return rep
 	}
 	rep.BatchCount = len(batches)
-	nodes, err := svc.store.NewNodeStore().ListByBatch(allBatchIDs(batches))
-	if err == nil {
-		rep.NodeCount = len(nodes)
-	}
-	edges, err := svc.store.NewEdgeStore().ListByBatch(allBatchIDs(batches))
-	if err == nil {
-		rep.EdgeCount = len(edges)
-	}
-	snaps, err := svc.store.NewSnapshotStore().ListByBatch(allBatchIDs(batches))
-	if err == nil {
-		rep.SnapshotCount = len(snaps)
-	}
-	// 不变量检查：confirmed/ sealed 批次不应再处于 receiving。
 	for _, b := range batches {
-		if b.State == model.BatchReceiving && rep.NodeCount > 0 {
+		nodes, nodeErr := svc.store.NewNodeStore().ListByBatch(b.ID)
+		edges, edgeErr := svc.store.NewEdgeStore().ListByBatch(b.ID)
+		snaps, snapErr := svc.store.NewSnapshotStore().ListByBatch(b.ID)
+		if nodeErr != nil || edgeErr != nil || snapErr != nil {
+			rep.Checks = append(rep.Checks, "batch "+b.ID+" table read failed")
+			continue
+		}
+		rep.NodeCount += len(nodes)
+		rep.EdgeCount += len(edges)
+		rep.SnapshotCount += len(snaps)
+		if b.State == model.BatchReceiving && len(nodes) > 0 {
 			rep.Checks = append(rep.Checks, "warn: batch "+b.ID+" receiving but has nodes")
 		}
 	}
@@ -242,12 +239,4 @@ func (svc *Service) SelfCheck() *SelfCheckReport {
 		rep.Checks = append(rep.Checks, "all tables accessible, invariants hold")
 	}
 	return rep
-}
-
-// allBatchIDs 将批次列表合并为逗号串用于查询（store 按单 batch 查，这里仅取第一批次做轻量自检）。
-func allBatchIDs(batches []*model.TraceBatch) string {
-	if len(batches) == 0 {
-		return "__none__"
-	}
-	return batches[0].ID
 }

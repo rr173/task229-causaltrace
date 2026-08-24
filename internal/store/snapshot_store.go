@@ -98,6 +98,9 @@ func (ss *SnapshotStore) Publish(id string) error {
 	if err != nil {
 		return err
 	}
+	if snap.State != model.SnapshotDraft {
+		return fmt.Errorf("%w: snapshot %s is already %s", model.ErrIllegalStateTransition, id, snap.State)
+	}
 	now := time.Now()
 	tx, err := ss.s.db.Begin()
 	if err != nil {
