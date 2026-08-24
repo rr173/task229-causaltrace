@@ -8,6 +8,8 @@
 ## 构建与运行
 ```bash
 CGO_ENABLED=0 GOTOOLCHAIN=local go build ./cmd/causaltrace
+CGO_ENABLED=0 GOTOOLCHAIN=local go test ./...
+CGO_ENABLED=0 GOTOOLCHAIN=local go vet ./...
 ./causaltrace --addr :8080 --db causaltrace.db        # 常驻服务
 ./causaltrace --smoke-test --db causaltrace.db        # 端到端冒烟（不常驻）
 ```
