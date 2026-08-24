@@ -83,6 +83,15 @@ func (ss *SnapshotStore) ListByBatch(batchID string) ([]*model.DiagnosisSnapshot
 	return out, nil
 }
 
+// HasPublished 判断批次是否已有已发布快照。
+func (ss *SnapshotStore) HasPublished(batchID string) bool {
+	var n int
+	if err := ss.s.db.QueryRow(`SELECT COUNT(1) FROM diagnosis_snapshots WHERE batch_id=? AND state=?`, batchID, string(model.SnapshotPublished)).Scan(&n); err != nil {
+		return false
+	}
+	return n > 0
+}
+
 // Publish 将快照发布，并原子地将同批次其它已发布快照置为 superseded（封存不可改写保证）。
 func (ss *SnapshotStore) Publish(id string) error {
 	snap, err := ss.Get(id)

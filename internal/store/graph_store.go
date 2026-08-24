@@ -141,6 +141,14 @@ func (ns *NodeStore) GetBySpan(batchID, spanID string) (*model.SpanNode, error) 
 	return n, nil
 }
 
+// DeleteByBatch 删除一次拼接尝试产生的全部节点，供失败后重试时重建图。
+func (ns *NodeStore) DeleteByBatch(batchID string) error {
+	if _, err := ns.s.db.Exec(`DELETE FROM span_nodes WHERE batch_id=?`, batchID); err != nil {
+		return fmt.Errorf("delete nodes by batch: %w", err)
+	}
+	return nil
+}
+
 // EdgeStore 因果边的持久化。
 type EdgeStore struct{ s *Store }
 
@@ -217,10 +225,25 @@ func (es *EdgeStore) Get(id string) (*model.CausalEdge, error) {
 
 // UpdateState 更新因果边状态（确认/冲突/缺失）。
 func (es *EdgeStore) UpdateState(id string, next model.EdgeState, reason string) error {
-	_, err := es.s.db.Exec(
+	current, err := es.Get(id)
+	if err != nil {
+		return err
+	}
+	if !current.State.CanTransitionTo(next) {
+		return fmt.Errorf("%w: edge %s %s -> %s", model.ErrIllegalStateTransition, id, current.State, next)
+	}
+	_, err = es.s.db.Exec(
 		`UPDATE causal_edges SET state=?,reason=? WHERE id=?`, string(next), nullStr(reason), id)
 	if err != nil {
 		return fmt.Errorf("update edge state: %w", err)
+	}
+	return nil
+}
+
+// DeleteByBatch 删除一次拼接尝试产生的全部边，供失败后重试时重建图。
+func (es *EdgeStore) DeleteByBatch(batchID string) error {
+	if _, err := es.s.db.Exec(`DELETE FROM causal_edges WHERE batch_id=?`, batchID); err != nil {
+		return fmt.Errorf("delete edges by batch: %w", err)
 	}
 	return nil
 }

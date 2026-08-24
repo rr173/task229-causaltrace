@@ -54,8 +54,8 @@ func TestRouterRunsBatchThroughStitchPublishAndSeal(t *testing.T) {
 	if diagnosis.SnapshotID == "" {
 		t.Fatal("diagnose returned empty snapshot id")
 	}
-	postJSON(t, ts.URL+fmt.Sprintf("/api/batches/%s/confirm", batch.ID), nil, http.StatusOK, nil)
 	postJSON(t, ts.URL+fmt.Sprintf("/api/snapshots/%s/publish", diagnosis.SnapshotID), nil, http.StatusOK, nil)
+	postJSON(t, ts.URL+fmt.Sprintf("/api/batches/%s/confirm", batch.ID), nil, http.StatusOK, nil)
 	postJSON(t, ts.URL+fmt.Sprintf("/api/batches/%s/seal", batch.ID), nil, http.StatusOK, nil)
 }
 

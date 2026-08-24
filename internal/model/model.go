@@ -34,11 +34,11 @@ var (
 type BatchState string
 
 const (
-	BatchReceiving  BatchState = "receiving"
-	BatchStitching  BatchState = "stitching"
-	BatchReviewing  BatchState = "reviewing"
-	BatchConfirmed  BatchState = "confirmed"
-	BatchSealed     BatchState = "sealed"
+	BatchReceiving BatchState = "receiving"
+	BatchStitching BatchState = "stitching"
+	BatchReviewing BatchState = "reviewing"
+	BatchConfirmed BatchState = "confirmed"
+	BatchSealed    BatchState = "sealed"
 )
 
 // BatchStateTransitions 定义追踪批次合法的流转边。
@@ -80,12 +80,20 @@ const (
 	EdgeMissing   EdgeState = "missing"
 )
 
+// CanTransitionTo 判断因果边是否允许从当前状态进入目标状态。
+func (s EdgeState) CanTransitionTo(next EdgeState) bool {
+	if s == next {
+		return true
+	}
+	return s == EdgeCandidate && (next == EdgeConfirmed || next == EdgeConflict || next == EdgeMissing)
+}
+
 // SnapshotState 诊断快照状态：草稿→发布/替代。
 type SnapshotState string
 
 const (
-	SnapshotDraft     SnapshotState = "draft"
-	SnapshotPublished SnapshotState = "published"
+	SnapshotDraft      SnapshotState = "draft"
+	SnapshotPublished  SnapshotState = "published"
 	SnapshotSuperseded SnapshotState = "superseded"
 )
 
@@ -169,11 +177,11 @@ type DiagnosisSnapshot struct {
 
 // DiagnosisResult 诊断分析结果（内存态，用于 API 返回与快照构建）。
 type DiagnosisResult struct {
-	BatchID       string            `json:"batch_id"`
-	RetryLoops    [][]string        `json:"retry_loops"`
-	MissingEdges  []MissingEdge     `json:"missing_edges"`
-	DuplicateMsgs []string          `json:"duplicate_msgs"`
-	ConflictEdges []string          `json:"conflict_edges"`
+	BatchID       string        `json:"batch_id"`
+	RetryLoops    [][]string    `json:"retry_loops"`
+	MissingEdges  []MissingEdge `json:"missing_edges"`
+	DuplicateMsgs []string      `json:"duplicate_msgs"`
+	ConflictEdges []string      `json:"conflict_edges"`
 }
 
 // MissingEdge 缺失边：区分采样丢失与业务未发送。

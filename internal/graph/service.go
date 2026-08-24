@@ -21,6 +21,14 @@ func NewService(s *store.Store) *Service {
 	return &Service{node: s.NewNodeStore(), edge: s.NewEdgeStore(), frag: s.NewFragmentStore()}
 }
 
+// ResetBatch 清理上一次拼接尝试留下的派生节点和边。
+func (svc *Service) ResetBatch(batchID string) error {
+	if err := svc.edge.DeleteByBatch(batchID); err != nil {
+		return err
+	}
+	return svc.node.DeleteByBatch(batchID)
+}
+
 // BuildNodes 将某批次的有效片段构建为跨度节点，并按时钟校正后的时间戳排序。
 // 重复片段（duplicate）不进入图中，保证幂等。
 func (svc *Service) BuildNodes(batchID string, correct func(service string, rawTS int64, cross bool) (int64, error)) error {
@@ -83,14 +91,14 @@ func (svc *Service) Stitch(batchID string) error {
 		if !ok || !ok2 {
 			// 父或子节点缺失，标记为缺失边，稍后由 diagnosis 判定原因。
 			if err := svc.edge.Create(&model.CausalEdge{
-				ID:         fmt.Sprintf("edge_child_%s_%s", f.ParentSpanID, f.SpanID),
-				BatchID:    batchID,
-				FromNode:   f.ParentSpanID,
-				ToNode:     f.SpanID,
-				EdgeType:   "child",
-				State:      model.EdgeMissing,
-				Reason:     "parent or child node absent",
-				CreatedAt:  time.Now(),
+				ID:        fmt.Sprintf("edge_child_%s_%s", f.ParentSpanID, f.SpanID),
+				BatchID:   batchID,
+				FromNode:  f.ParentSpanID,
+				ToNode:    f.SpanID,
+				EdgeType:  "child",
+				State:     model.EdgeMissing,
+				Reason:    "parent or child node absent",
+				CreatedAt: time.Now(),
 			}); err != nil {
 				return err
 			}

@@ -37,6 +37,9 @@ func (svc *Service) ConfirmBatch(batchID string) error {
 	if b.State != model.BatchReviewing {
 		return fmt.Errorf("%w: batch must be reviewing, got %s", model.ErrIllegalStateTransition, b.State)
 	}
+	if !svc.snapshot.HasPublished(batchID) {
+		return fmt.Errorf("%w: batch requires a published snapshot", model.ErrIllegalStateTransition)
+	}
 	return svc.batches.UpdateState(batchID, model.BatchConfirmed)
 }
 

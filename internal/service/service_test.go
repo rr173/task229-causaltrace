@@ -57,11 +57,11 @@ func TestEndToEndRetryLoop(t *testing.T) {
 	if err != nil {
 		t.Fatalf("freeze: %v", err)
 	}
-	if err := svc.ConfirmBatch(id); err != nil {
-		t.Fatalf("confirm: %v", err)
-	}
 	if err := svc.PublishSnapshot(snapID); err != nil {
 		t.Fatalf("publish: %v", err)
+	}
+	if err := svc.ConfirmBatch(id); err != nil {
+		t.Fatalf("confirm: %v", err)
 	}
 	if err := svc.SealBatch(id); err != nil {
 		t.Fatalf("seal: %v", err)

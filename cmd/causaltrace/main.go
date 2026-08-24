@@ -110,11 +110,11 @@ func runSmokeTest(dbPath string) error {
 	}
 
 	// 6. 确认批次 + 发布快照 + 封存。
-	if err := svc.ConfirmBatch(batchID); err != nil {
-		return fmt.Errorf("confirm: %w", err)
-	}
 	if err := svc.PublishSnapshot(snapID); err != nil {
 		return fmt.Errorf("publish: %w", err)
+	}
+	if err := svc.ConfirmBatch(batchID); err != nil {
+		return fmt.Errorf("confirm: %w", err)
 	}
 	if err := svc.SealBatch(batchID); err != nil {
 		return fmt.Errorf("seal: %w", err)

@@ -4,6 +4,7 @@ package service
 import (
 	"fmt"
 
+	"github.com/google/uuid"
 	"task229-causaltrace/internal/clock"
 	"task229-causaltrace/internal/diagnosis"
 	"task229-causaltrace/internal/graph"
@@ -46,7 +47,7 @@ func New(s *store.Store) *Service {
 
 // CreateBatch 创建新追踪批次（receiving）。
 func (svc *Service) CreateBatch(name string) (*model.TraceBatch, error) {
-	b := &model.TraceBatch{ID: fmt.Sprintf("batch_%d", svc.nextSeq("batch")), Name: name, State: model.BatchReceiving}
+	b := &model.TraceBatch{ID: "batch_" + uuid.NewString(), Name: name, State: model.BatchReceiving}
 	if err := svc.batches.Create(b); err != nil {
 		return nil, err
 	}
@@ -105,8 +106,17 @@ func (svc *Service) Stitch(batchID string) error {
 	if b.State == model.BatchSealed || b.State == model.BatchConfirmed {
 		return fmt.Errorf("%w: batch in %s", model.ErrSealedBatchMutate, b.State)
 	}
-	// receiving → stitching。
+	if b.State == model.BatchStitching || b.State == model.BatchReviewing {
+		if err := svc.graph.ResetBatch(batchID); err != nil {
+			return err
+		}
+	}
+	// receiving/reviewing → stitching。
 	if b.State == model.BatchReceiving {
+		if err := svc.batches.UpdateState(batchID, model.BatchStitching); err != nil {
+			return err
+		}
+	} else if b.State == model.BatchReviewing {
 		if err := svc.batches.UpdateState(batchID, model.BatchStitching); err != nil {
 			return err
 		}
@@ -240,16 +250,4 @@ func allBatchIDs(batches []*model.TraceBatch) string {
 		return "__none__"
 	}
 	return batches[0].ID
-}
-
-// nextSeq 基于现有批次数生成简单递增序号（非并发安全，单进程内够用）。
-func (svc *Service) nextSeq(prefix string) int {
-	if prefix != "batch" {
-		return 0
-	}
-	list, err := svc.batches.List()
-	if err != nil || len(list) == 0 {
-		return 1
-	}
-	return len(list) + 1
 }

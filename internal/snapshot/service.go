@@ -50,3 +50,8 @@ func (svc *Service) Get(id string) (*model.DiagnosisSnapshot, error) {
 func (svc *Service) List(batchID string) ([]*model.DiagnosisSnapshot, error) {
 	return svc.snap.ListByBatch(batchID)
 }
+
+// HasPublished 判断批次是否已有可作为确认依据的已发布快照。
+func (svc *Service) HasPublished(batchID string) bool {
+	return svc.snap.HasPublished(batchID)
+}
