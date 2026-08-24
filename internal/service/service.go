@@ -55,17 +55,17 @@ func (svc *Service) CreateBatch(name string) (*model.TraceBatch, error) {
 
 // IngestInput 单次上报的日志片段输入（对外统一结构）。
 type IngestInput struct {
-	BatchID      string
-	TraceID      string
-	SpanID       string
-	ParentSpanID string
-	Service      string
-	Operation    string
-	Content      string
-	MessageKey   string
-	RetryOf      string
-	RawTimestamp int64
-	ClockSkewNS  int64
+	BatchID      string `json:"batch_id"`
+	TraceID      string `json:"trace_id"`
+	SpanID       string `json:"span_id"`
+	ParentSpanID string `json:"parent_span_id,omitempty"`
+	Service      string `json:"service"`
+	Operation    string `json:"operation"`
+	Content      string `json:"content,omitempty"`
+	MessageKey   string `json:"message_key,omitempty"`
+	RetryOf      string `json:"retry_of,omitempty"`
+	RawTimestamp int64  `json:"raw_timestamp"`
+	ClockSkewNS  int64  `json:"clock_skew_ns"`
 }
 
 // Ingest 透传到接收模块。
@@ -166,8 +166,6 @@ func (svc *Service) ClassifyMissingEdge(me model.MissingEdge, observed, expected
 	return svc.samplerEst.Classify(me, observed, expected)
 }
 
-
-
 // GetBatch / ListBatches / GetSnapshot / ListSnapshots 查询透传。
 func (svc *Service) GetBatch(id string) (*model.TraceBatch, error) { return svc.batches.Get(id) }
 func (svc *Service) ListBatches() ([]*model.TraceBatch, error)     { return svc.batches.List() }
@@ -194,12 +192,12 @@ func (svc *Service) ListEdges(batchID string) ([]*model.CausalEdge, error) {
 
 // SelfCheckReport 自检报告。
 type SelfCheckReport struct {
-	Healthy      bool     `json:"healthy"`
-	BatchCount   int      `json:"batch_count"`
-	NodeCount    int      `json:"node_count"`
-	EdgeCount    int      `json:"edge_count"`
-	SnapshotCount int     `json:"snapshot_count"`
-	Checks       []string `json:"checks"`
+	Healthy       bool     `json:"healthy"`
+	BatchCount    int      `json:"batch_count"`
+	NodeCount     int      `json:"node_count"`
+	EdgeCount     int      `json:"edge_count"`
+	SnapshotCount int      `json:"snapshot_count"`
+	Checks        []string `json:"checks"`
 }
 
 // SelfCheck 执行内部一致性自检：各表可查询、关键不变量成立。

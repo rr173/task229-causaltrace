@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"task229-causaltrace/internal/model"
 	"task229-causaltrace/internal/service"
@@ -75,8 +76,8 @@ func (s *Server) handleClockEstimate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		BatchID string            `json:"batch_id"`
-		Samples map[string]int64  `json:"samples"`
+		BatchID string           `json:"batch_id"`
+		Samples map[string]int64 `json:"samples"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeError(w, 400, err)
@@ -122,7 +123,7 @@ func (s *Server) handleEdgeConfirm(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/edges/", "/confirm")
 	if err := s.svc.ConfirmEdge(id); err != nil {
 		writeError(w, 400, err)
 		return
@@ -135,7 +136,7 @@ func (s *Server) handleEdgeSampledLoss(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/edges/", "/sampled-loss")
 	var body struct {
 		Note string `json:"note"`
 	}
@@ -242,7 +243,7 @@ func (s *Server) handleSnapshotPublish(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/snapshots/", "/publish")
 	if err := s.svc.PublishSnapshot(id); err != nil {
 		writeError(w, 400, err)
 		return
@@ -255,7 +256,7 @@ func (s *Server) handleBatchConfirm(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/batches/", "/confirm")
 	if err := s.svc.ConfirmBatch(id); err != nil {
 		writeError(w, 400, err)
 		return
@@ -268,7 +269,7 @@ func (s *Server) handleBatchSeal(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/batches/", "/seal")
 	if err := s.svc.SealBatch(id); err != nil {
 		writeError(w, 400, err)
 		return
@@ -286,7 +287,7 @@ func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		BatchID   string `json:"batch_id"`
+		BatchID    string `json:"batch_id"`
 		Conclusion string `json:"conclusion"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -357,7 +358,16 @@ func (s *Server) handleSelfCheck(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, code, report)
 }
 
-// lastSeg 取路径最后一段（路由形如 /api/batches/{id}/stitch）。
+// actionID 从带动作后缀的 API 路径中提取资源 ID。
+func actionID(path, prefix, suffix string) string {
+	if !strings.HasPrefix(path, prefix) || !strings.HasSuffix(path, suffix) {
+		return ""
+	}
+	id := strings.TrimSuffix(strings.TrimPrefix(path, prefix), suffix)
+	return strings.Trim(id, "/")
+}
+
+// lastSeg 取路径最后一段（路由形如 /api/batches/{id}）。
 func lastSeg(path string) string {
 	for i := len(path) - 1; i >= 0; i-- {
 		if path[i] == '/' {

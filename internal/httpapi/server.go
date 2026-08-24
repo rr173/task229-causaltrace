@@ -38,36 +38,36 @@ func (s *Server) Router() *http.ServeMux {
 	mux.HandleFunc("/api/batches/", s.handleBatchByID)         // GET / PUT(状态) / DELETE
 	mux.HandleFunc("/api/batches/{id}/stitch", s.handleStitch) // POST 拼接
 	// 日志写入
-	mux.HandleFunc("/api/ingest", s.handleIngest)              // POST 单条
-	mux.HandleFunc("/api/ingest/batch", s.handleIngestBatch)   // POST 批量
+	mux.HandleFunc("/api/ingest", s.handleIngest)            // POST 单条
+	mux.HandleFunc("/api/ingest/batch", s.handleIngestBatch) // POST 批量
 	// 跨度查询
-	mux.HandleFunc("/api/spans", s.handleSpans)                // GET 按 batch 查节点
-	mux.HandleFunc("/api/fragments", s.handleFragments)        // GET 按 batch 查片段
+	mux.HandleFunc("/api/spans", s.handleSpans)         // GET 按 batch 查节点
+	mux.HandleFunc("/api/fragments", s.handleFragments) // GET 按 batch 查片段
 	// 时钟
-	mux.HandleFunc("/api/clock", s.handleClockDeclare)         // POST 声明
+	mux.HandleFunc("/api/clock", s.handleClockDeclare)           // POST 声明
 	mux.HandleFunc("/api/clock/estimate", s.handleClockEstimate) // POST 估算
-	mux.HandleFunc("/api/clock/", s.handleClockList)           // GET 列出
+	mux.HandleFunc("/api/clock/", s.handleClockList)             // GET 列出
 	// 因果边
-	mux.HandleFunc("/api/edges", s.handleEdges)                // GET 按 batch 查边
-	mux.HandleFunc("/api/edges/{id}/confirm", s.handleEdgeConfirm) // POST 确认
+	mux.HandleFunc("/api/edges", s.handleEdges)                             // GET 按 batch 查边
+	mux.HandleFunc("/api/edges/{id}/confirm", s.handleEdgeConfirm)          // POST 确认
 	mux.HandleFunc("/api/edges/{id}/sampled-loss", s.handleEdgeSampledLoss) // POST 标记采样丢失
 	// 诊断
-	mux.HandleFunc("/api/diagnose", s.handleDiagnose)          // POST 诊断
-	mux.HandleFunc("/api/missing-edges", s.handleMissingEdges) // GET 缺失边
-	mux.HandleFunc("/api/retry-loops", s.handleRetryLoops)     // GET 重试环
-	mux.HandleFunc("/api/report", s.handleReport)              // POST 报告
-	mux.HandleFunc("/api/metrics", s.handleMetrics)            // GET 指标
+	mux.HandleFunc("/api/diagnose", s.handleDiagnose)                // POST 诊断
+	mux.HandleFunc("/api/missing-edges", s.handleMissingEdges)       // GET 缺失边
+	mux.HandleFunc("/api/retry-loops", s.handleRetryLoops)           // GET 重试环
+	mux.HandleFunc("/api/report", s.handleReport)                    // POST 报告
+	mux.HandleFunc("/api/metrics", s.handleMetrics)                  // GET 指标
 	mux.HandleFunc("/api/classify-missing", s.handleClassifyMissing) // POST 缺失边二级判定
 	// 快照
-	mux.HandleFunc("/api/snapshots", s.handleSnapshots)        // GET 列表 / POST 冻结
+	mux.HandleFunc("/api/snapshots", s.handleSnapshots)                    // GET 列表 / POST 冻结
 	mux.HandleFunc("/api/snapshots/{id}/publish", s.handleSnapshotPublish) // POST 发布
-	mux.HandleFunc("/api/snapshots/{id}", s.handleSnapshotByID) // GET 单个
+	mux.HandleFunc("/api/snapshots/{id}", s.handleSnapshotByID)            // GET 单个
 	// 批次推进
 	mux.HandleFunc("/api/batches/{id}/confirm", s.handleBatchConfirm) // POST
 	mux.HandleFunc("/api/batches/{id}/seal", s.handleBatchSeal)       // POST
 	// 自检
-	mux.HandleFunc("/api/health", s.handleHealth)             // GET
-	mux.HandleFunc("/api/selfcheck", s.handleSelfCheck)       // GET 自检
+	mux.HandleFunc("/api/health", s.handleHealth)       // GET
+	mux.HandleFunc("/api/selfcheck", s.handleSelfCheck) // GET 自检
 	return mux
 }
 
@@ -123,7 +123,7 @@ func (s *Server) handleStitch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/batches/", "/stitch")
 	if err := s.svc.Stitch(id); err != nil {
 		writeError(w, 400, err)
 		return
