@@ -123,7 +123,7 @@ func (s *Server) handleStitch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/batches/", "/stitch")
 	if err := s.svc.Stitch(id); err != nil {
 		writeError(w, 400, err)
 		return

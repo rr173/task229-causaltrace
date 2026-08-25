@@ -123,7 +123,7 @@ func (s *Server) handleEdgeConfirm(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/edges/", "/confirm")
 	if err := s.svc.ConfirmEdge(id); err != nil {
 		writeError(w, 400, err)
 		return
@@ -136,7 +136,7 @@ func (s *Server) handleEdgeSampledLoss(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/edges/", "/sampled-loss")
 	var body struct {
 		Note string `json:"note"`
 	}
@@ -243,7 +243,7 @@ func (s *Server) handleSnapshotPublish(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/snapshots/", "/publish")
 	if err := s.svc.PublishSnapshot(id); err != nil {
 		writeError(w, 400, err)
 		return
@@ -256,7 +256,7 @@ func (s *Server) handleBatchConfirm(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/batches/", "/confirm")
 	if err := s.svc.ConfirmBatch(id); err != nil {
 		writeError(w, 400, err)
 		return
@@ -269,7 +269,7 @@ func (s *Server) handleBatchSeal(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	id := lastSeg(r.URL.Path)
+	id := actionID(r.URL.Path, "/api/batches/", "/seal")
 	if err := s.svc.SealBatch(id); err != nil {
 		writeError(w, 400, err)
 		return
