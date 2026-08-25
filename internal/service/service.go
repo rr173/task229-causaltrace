@@ -219,20 +219,24 @@ func (svc *Service) SelfCheck() *SelfCheckReport {
 		return rep
 	}
 	rep.BatchCount = len(batches)
-	if len(batches) > 0 {
-		b := batches[0]
-		nodes, nodeErr := svc.store.NewNodeStore().ListByBatch(b.ID)
-		edges, edgeErr := svc.store.NewEdgeStore().ListByBatch(b.ID)
-		snaps, snapErr := svc.store.NewSnapshotStore().ListByBatch(b.ID)
+	// 自检需覆盖数据库中的全部批次：逐批次读取节点、边与快照并累加计数，
+	// 否则某批次持久化异常会被漏报而整体仍判定为健康。
+	nodes := svc.store.NewNodeStore()
+	edges := svc.store.NewEdgeStore()
+	snaps := svc.store.NewSnapshotStore()
+	for _, b := range batches {
+		ns, nodeErr := nodes.ListByBatch(b.ID)
+		es, edgeErr := edges.ListByBatch(b.ID)
+		ss, snapErr := snaps.ListByBatch(b.ID)
 		if nodeErr != nil || edgeErr != nil || snapErr != nil {
 			rep.Checks = append(rep.Checks, "batch "+b.ID+" table read failed")
-		} else {
-			rep.NodeCount += len(nodes)
-			rep.EdgeCount += len(edges)
-			rep.SnapshotCount += len(snaps)
-			if b.State == model.BatchReceiving && len(nodes) > 0 {
-				rep.Checks = append(rep.Checks, "warn: batch "+b.ID+" receiving but has nodes")
-			}
+			continue
+		}
+		rep.NodeCount += len(ns)
+		rep.EdgeCount += len(es)
+		rep.SnapshotCount += len(ss)
+		if b.State == model.BatchReceiving && len(ns) > 0 {
+			rep.Checks = append(rep.Checks, "warn: batch "+b.ID+" receiving but has nodes")
 		}
 	}
 	rep.Healthy = len(rep.Checks) == 0
