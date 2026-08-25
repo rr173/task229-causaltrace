@@ -224,11 +224,20 @@ func (es *EdgeStore) Get(id string) (*model.CausalEdge, error) {
 }
 
 // UpdateState 更新因果边状态（确认/冲突/缺失）。
+// 终态 confirmed/conflict 不可改写，避免后到操作污染已发布诊断；
+// 重复确认返回 ErrDuplicateConfirm，其余非法流转返回 ErrIllegalStateTransition。
 func (es *EdgeStore) UpdateState(id string, next model.EdgeState, reason string) error {
-	if _, err := es.Get(id); err != nil {
+	cur, err := es.Get(id)
+	if err != nil {
 		return err
 	}
-	_, err := es.s.db.Exec(
+	if !cur.State.CanTransitionTo(next) {
+		if cur.State == model.EdgeConfirmed && next == model.EdgeConfirmed {
+			return model.ErrDuplicateConfirm
+		}
+		return fmt.Errorf("%w: %s -> %s", model.ErrIllegalStateTransition, cur.State, next)
+	}
+	_, err = es.s.db.Exec(
 		`UPDATE causal_edges SET state=?,reason=? WHERE id=?`, string(next), nullStr(reason), id)
 	if err != nil {
 		return fmt.Errorf("update edge state: %w", err)

@@ -81,8 +81,17 @@ const (
 )
 
 // CanTransitionTo 判断因果边是否允许从当前状态进入目标状态。
+// 终态 confirmed/conflict 一经裁决即不可改写，避免后到操作污染已发布诊断；
+// missing（拼接时父或子节点缺失自动标记）仍可由工程师裁决为 confirmed/conflict。
 func (s EdgeState) CanTransitionTo(next EdgeState) bool {
-	return true
+	switch s {
+	case EdgeCandidate, EdgeMissing:
+		return next == EdgeConfirmed || next == EdgeConflict
+	case EdgeConfirmed, EdgeConflict:
+		return false
+	default:
+		return false
+	}
 }
 
 // SnapshotState 诊断快照状态：草稿→发布/替代。
