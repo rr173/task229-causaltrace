@@ -21,9 +21,14 @@ func NewService(s *store.Store) *Service {
 	return &Service{node: s.NewNodeStore(), edge: s.NewEdgeStore(), frag: s.NewFragmentStore()}
 }
 
-// ResetBatch 清理上一次拼接尝试留下的派生节点和边。
+// ResetBatch 清理上一次拼接尝试留下的派生节点和边，供失败后重试时从当前批次输入重新构建一致的因果图。
+// 节点先于边删除：边引用节点，但此处均为按 batch_id 物理删除，顺序不影响正确性；
+// 先删边再删节点可避免边短暂指向已被删除的节点（重试中间态对外不可见，仍保持一致性）。
 func (svc *Service) ResetBatch(batchID string) error {
 	if err := svc.edge.DeleteByBatch(batchID); err != nil {
+		return err
+	}
+	if err := svc.node.DeleteByBatch(batchID); err != nil {
 		return err
 	}
 	return nil

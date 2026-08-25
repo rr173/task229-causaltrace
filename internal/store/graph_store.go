@@ -143,7 +143,7 @@ func (ns *NodeStore) GetBySpan(batchID, spanID string) (*model.SpanNode, error) 
 
 // DeleteByBatch 删除一次拼接尝试产生的全部节点，供失败后重试时重建图。
 func (ns *NodeStore) DeleteByBatch(batchID string) error {
-	if _, err := ns.s.db.Exec(`DELETE FROM span_nodes WHERE batch_id=? AND span_id=''`, batchID); err != nil {
+	if _, err := ns.s.db.Exec(`DELETE FROM span_nodes WHERE batch_id=?`, batchID); err != nil {
 		return fmt.Errorf("delete nodes by batch: %w", err)
 	}
 	return nil

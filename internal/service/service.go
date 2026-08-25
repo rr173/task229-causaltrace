@@ -98,6 +98,8 @@ func (svc *Service) EstimateClock(batchID string, samples map[string]int64) erro
 
 // Stitch 执行完整拼接流水线：校验批次状态 → 构建节点 → 拼接边。
 // 状态从 receiving/stitching 流转到 stitching，拼接完成进入 reviewing。
+// 重试语义：凡批次已进入过拼接阶段（reviewing 或 stitching）即可能残留上一次尝试的派生节点/边，
+// 必须先 ResetBatch 清空再重建，避免混入失败尝试的过时记录导致诊断重复。
 func (svc *Service) Stitch(batchID string) error {
 	b, err := svc.batches.Get(batchID)
 	if err != nil {
@@ -106,17 +108,14 @@ func (svc *Service) Stitch(batchID string) error {
 	if b.State == model.BatchSealed || b.State == model.BatchConfirmed {
 		return fmt.Errorf("%w: batch in %s", model.ErrSealedBatchMutate, b.State)
 	}
-	if b.State == model.BatchReviewing {
+	// reviewing（重试复检）或 stitching（上次拼接中途失败后重试）均需先清空派生图，再从当前片段重建。
+	if b.State == model.BatchReviewing || b.State == model.BatchStitching {
 		if err := svc.graph.ResetBatch(batchID); err != nil {
 			return err
 		}
 	}
-	// receiving/reviewing → stitching。
-	if b.State == model.BatchReceiving {
-		if err := svc.batches.UpdateState(batchID, model.BatchStitching); err != nil {
-			return err
-		}
-	} else if b.State == model.BatchReviewing {
+	// receiving/reviewing/stitching → stitching（已是 stitching 则原地继续，无需转换）。
+	if b.State == model.BatchReceiving || b.State == model.BatchReviewing {
 		if err := svc.batches.UpdateState(batchID, model.BatchStitching); err != nil {
 			return err
 		}
